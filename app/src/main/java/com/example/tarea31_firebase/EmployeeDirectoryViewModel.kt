@@ -5,9 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
-import com.google.firebase.database.DatabaseException
 import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
@@ -38,11 +38,13 @@ internal class EmployeeDirectoryViewModel : ViewModel() {
         private set
 
     private val database = try {
-        FirebaseDatabase.getInstance("https://tarea-3-1-firebase-rtdatabase-default-rtdb.firebaseio.com/")
-    } catch (_: DatabaseException) {
-        null
-    } catch (_: IllegalStateException) {
-        null
+        FirebaseDatabase.getInstance("https://empleados-seguro-3-2-default-rtdb.firebaseio.com")
+    } catch (_: Exception) {
+        try {
+            FirebaseDatabase.getInstance()
+        } catch (_: Exception) {
+            null
+        }
     }
     private val employeeRef = database?.getReference("empleados")
     private val connectionRef = database?.getReference(".info/connected")
@@ -97,6 +99,11 @@ internal class EmployeeDirectoryViewModel : ViewModel() {
     }
 
     fun openEditor(employee: Employee = Employee()) {
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser == null) {
+            message = "Sesión no iniciada. Por favor, inicia sesión."
+            return
+        }
         if (!writing) editor = EditorState(employee)
     }
 
@@ -116,6 +123,12 @@ internal class EmployeeDirectoryViewModel : ViewModel() {
     }
 
     fun save() {
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser == null) {
+            message = "Sesión expirada. Inicia sesión nuevamente."
+            return
+        }
+
         val state = editor ?: return
         if (writing) return
         val employee = state.employee
@@ -136,10 +149,15 @@ internal class EmployeeDirectoryViewModel : ViewModel() {
 
         if (creating) {
             val child = ref.push()
-            val values = employee.copy(id = requireNotNull(child.key)).toDatabaseValues()
+            val newUid = currentUser.uid
+            val values = employee.copy(
+                id = requireNotNull(child.key),
+                uid = newUid,
+            ).toDatabaseValues()
             child.setValue(values, writeResult("Empleado registrado.", "No se pudo registrar al empleado."))
         } else {
-            val values = employee.toDatabaseValues()
+            val updatedUid = employee.uid.ifEmpty { currentUser.uid }
+            val values = employee.copy(uid = updatedUid).toDatabaseValues()
             ref.child(employee.id).updateChildren(
                 values,
                 writeResult("Cambios guardados.", "No se pudieron guardar los cambios."),
@@ -148,6 +166,11 @@ internal class EmployeeDirectoryViewModel : ViewModel() {
     }
 
     fun delete() {
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser == null) {
+            message = "Sesión expirada. Inicia sesión nuevamente."
+            return
+        }
         val id = editor?.employee?.id?.takeIf { it.isNotEmpty() } ?: return
         if (writing) return
         val ref = writableReference() ?: return

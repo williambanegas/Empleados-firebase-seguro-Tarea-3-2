@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-internal enum class DirectorySymbol { PEOPLE, PLUS, SEARCH, CLOSE, NEXT, BACK, CALENDAR }
+internal enum class DirectorySymbol { PEOPLE, PLUS, SEARCH, CLOSE, NEXT, BACK, CALENDAR, LOGOUT }
 
 @Composable
 internal fun DirectoryIcon(
@@ -94,6 +94,17 @@ internal fun DirectoryIcon(
                         line(4f, 10f, 20f, 10f)
                         line(8f, 3.5f, 8f, 7f)
                         line(16f, 3.5f, 16f, 7f)
+                    }
+                    DirectorySymbol.LOGOUT -> {
+                        line(16f, 12f, 4f, 12f)
+                        line(8f, 7f, 4f, 12f)
+                        line(8f, 17f, 4f, 12f)
+                        drawPath(Path().apply {
+                            moveTo(12f, 4f)
+                            lineTo(19f, 4f)
+                            lineTo(19f, 20f)
+                            lineTo(12f, 20f)
+                        }, tint, style = stroke)
                     }
                 }
             }

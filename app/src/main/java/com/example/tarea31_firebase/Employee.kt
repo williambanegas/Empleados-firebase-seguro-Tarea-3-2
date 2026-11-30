@@ -46,6 +46,7 @@ private val displayDate = Regex("[0-9]{2}/[0-9]{2}/[0-9]{4}")
 
 internal data class Employee(
     val id: String = "",
+    val uid: String = "",
     val fields: Map<EmployeeField, String> = emptyMap(),
 ) {
     operator fun get(field: EmployeeField): String = fields[field].orEmpty()
@@ -64,6 +65,9 @@ internal data class Employee(
 
     fun toDatabaseValues(): Map<String, Any> = buildMap {
         put("id", id)
+        if (uid.isNotEmpty()) {
+            put("uid", uid)
+        }
         for (field in EmployeeField.entries) {
             val text = this@Employee[field].trim()
             put(
@@ -82,9 +86,11 @@ internal data class Employee(
 internal fun DataSnapshot.toEmployee(): Employee? {
     val id = key ?: return null
     if (!hasChildren()) return null
+    val uid = child("uid").value as? String ?: ""
     return Employee(
-        id,
-        EmployeeField.entries.associateWith { field ->
+        id = id,
+        uid = uid,
+        fields = EmployeeField.entries.associateWith { field ->
             val value = child(field.key).value
             val text = when (value) {
                 is String -> value

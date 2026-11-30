@@ -88,6 +88,8 @@ internal fun EmployeeDirectory(
     onNew: () -> Unit,
     onOpen: (Employee) -> Unit,
     onRetry: () -> Unit,
+    onLogout: () -> Unit,
+    onCrashTest: () -> Unit,
 ) {
     val visible = remember(employees, query) { employees.matching(query) }
     val focus = LocalFocusManager.current
@@ -115,7 +117,7 @@ internal fun EmployeeDirectory(
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val compact = maxHeight < 470.dp
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                DirectoryHeader(connection, compact)
+                DirectoryHeader(connection, compact, onLogout, onCrashTest)
 
                 Column(
                     Modifier
@@ -224,7 +226,12 @@ internal fun EmployeeDirectory(
 }
 
 @Composable
-private fun DirectoryHeader(connection: ConnectionStatus, compact: Boolean) {
+private fun DirectoryHeader(
+    connection: ConnectionStatus,
+    compact: Boolean,
+    onLogout: () -> Unit,
+    onCrashTest: () -> Unit,
+) {
     Box(
         Modifier.fillMaxWidth().background(HeaderPine)
             .statusBarsPadding().clipToBounds(),
@@ -262,13 +269,31 @@ private fun DirectoryHeader(connection: ConnectionStatus, compact: Boolean) {
                 ),
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 12.dp),
         ) {
-            Text(
-                text = if (compact) "Directorio de empleados" else "Directorio\nde empleados",
-                style = if (compact) MaterialTheme.typography.headlineSmall
-                else MaterialTheme.typography.displayMedium,
-                color = HeaderCream,
-                modifier = Modifier.semantics { heading() },
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (compact) "Directorio de empleados" else "Directorio\nde empleados",
+                    style = if (compact) MaterialTheme.typography.headlineSmall
+                    else MaterialTheme.typography.displayMedium,
+                    color = HeaderCream,
+                    modifier = Modifier.semantics { heading() }.weight(1f, fill = false),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onCrashTest) {
+                        Text("Probar Crash", color = Color(0xFFFFCB8E), style = MaterialTheme.typography.labelMedium)
+                    }
+                    TextButton(onClick = onLogout) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            DirectoryIcon(DirectorySymbol.LOGOUT, "Cerrar sesión", tint = HeaderMint)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Salir", color = HeaderMint, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
             val status = when (connection) {
                 ConnectionStatus.ONLINE -> "Firebase conectado"
                 ConnectionStatus.CONNECTING -> "Conectando con Firebase…"
@@ -455,15 +480,15 @@ private fun EmployeeRow(employee: Employee, enabled: Boolean, onOpen: () -> Unit
 @Composable
 private fun DirectoryPreview() {
     val samples = listOf(
-        Employee("1", mapOf(
+        Employee("1", fields = mapOf(
             EmployeeField.NAME to "Lucía", EmployeeField.LAST_NAME to "Méndez",
             EmployeeField.ROLE to "Analista financiera", EmployeeField.DEPARTMENT to "Finanzas",
         )),
-        Employee("2", mapOf(
+        Employee("2", fields = mapOf(
             EmployeeField.NAME to "Mateo", EmployeeField.LAST_NAME to "Ortiz",
             EmployeeField.ROLE to "Coordinador de operaciones", EmployeeField.DEPARTMENT to "Operaciones",
         )),
-        Employee("3", mapOf(
+        Employee("3", fields = mapOf(
             EmployeeField.NAME to "Valeria", EmployeeField.LAST_NAME to "Reyes",
             EmployeeField.ROLE to "Diseñadora de producto", EmployeeField.DEPARTMENT to "Diseño",
         )),
@@ -471,7 +496,7 @@ private fun DirectoryPreview() {
     Tarea31_FirebaseTheme {
         EmployeeDirectory(
             samples, ConnectionStatus.ONLINE, true, null, false, "",
-            onQueryChange = {}, onNew = {}, onOpen = {}, onRetry = {},
+            onQueryChange = {}, onNew = {}, onOpen = {}, onRetry = {}, onLogout = {}, onCrashTest = {},
         )
     }
 }

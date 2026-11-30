@@ -1,9 +1,15 @@
 package com.example.tarea31_firebase
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -25,15 +31,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.example.tarea31_firebase.ui.theme.Tarea31_FirebaseTheme
+import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : ComponentActivity() {
     private val directory by viewModels<EmployeeDirectoryViewModel>()
 
+    private val requestPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted) {
+                Toast.makeText(this, "Permiso de notificaciones concedido", Toast.LENGTH_SHORT).show()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        if (!checkUserAuth()) return
+
+        requestNotificationPermission()
+        FcmTokenManager.saveCurrentToken()
+        CrashlyticsHelper.registrarContextoCrashlytics()
 
         setContent {
             Tarea31_FirebaseTheme {
@@ -68,6 +89,8 @@ class MainActivity : ComponentActivity() {
                                 onNew = { directory.openEditor() },
                                 onOpen = directory::openEditor,
                                 onRetry = directory::retryRead,
+                                onLogout = ::handleLogout,
+                                onCrashTest = CrashlyticsHelper::provocarCrashDePrueba,
                             )
                         } else {
                             EmployeeEditor(
@@ -93,5 +116,40 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (checkUserAuth()) {
+            FcmTokenManager.saveCurrentToken()
+            CrashlyticsHelper.registrarContextoCrashlytics()
+        }
+    }
+
+    private fun checkUserAuth(): Boolean {
+        if (FirebaseAuth.getInstance().currentUser == null) {
+            val intent = Intent(this, LoginActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(intent)
+            finish()
+            return false
+        }
+        return true
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    private fun handleLogout() {
+        FirebaseAuth.getInstance().signOut()
+        Toast.makeText(this, "Sesión cerrada correctamente", Toast.LENGTH_SHORT).show()
+        checkUserAuth()
     }
 }
