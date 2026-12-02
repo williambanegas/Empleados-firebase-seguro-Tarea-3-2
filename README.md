@@ -20,3 +20,11 @@ Aplicación Android en **Java** basada en el CRUD de empleados de la Tarea 3.1, 
 * **Monitoreo de fallos (Firebase Crashlytics):**
   * Se agregaron el plugin y la dependencia de Crashlytics.
   * Se registró el `uid` del usuario (sin almacenar correo ni contraseña), logs personalizados y errores no fatales con `recordException()`, además de validar un fallo de prueba en la consola de Firebase.
+ 
+  CAPTURAS
+<img width="1315" height="707" alt="Reporte Crashlytics" src="https://github.com/user-attachments/assets/2927e7fe-7e69-4571-a32e-ce1be58b2947" />
+<img width="1316" height="684" alt="Reporte Crashlytics_FireBase" src="https://github.com/user-attachments/assets/5bf90358-75f1-460a-aba8-8cbe91135ece" />
+<img width="1080" height="2400" alt="Screenshot_2026-12-01-20-54-10-685_com example tarea31_firebase" src="https://github.com/user-attachments/assets/361f638b-1459-4419-8e0a-8e3de4e82394" />
+<img width="1305" height="675" alt="Cap_Permitido" src="https://github.com/user-attachments/assets/3ab73a5e-38af-4425-960a-9901ed11f657" />
+<img width="1268" height="630" alt="Cap_Denegado" src="https://github.com/user-attachments/assets/4269d486-273b-47d1-90f0-d02c1b1f1c09" />
+
